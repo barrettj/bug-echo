@@ -1,0 +1,9 @@
+{
+  "id": "bug-echo",
+  "name": "Bug echo",
+  "description": "After a fix, check for the same defect in similar places without widening the repair.",
+  "author": "You",
+  "version": "1.0.0",
+  "crew": { "file": "crew.md" },
+  "skills": "skills"
+}

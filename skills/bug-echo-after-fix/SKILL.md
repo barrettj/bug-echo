@@ -1,0 +1,37 @@
+---
+name: bug-echo-after-fix
+description: After any repair, validate the old defect pattern and check current sibling sites for the same problem. Also use when asked to run bug-echo or to scan for a specific described defect. Not a general bug hunt.
+---
+
+# Bug echo after a fix
+
+Adapted from Terry Nyberg’s [bug-echo 1.8.1](https://github.com/Terryc21/bug-echo). Use Infinitary’s own read, search and reporting tools. This skill needs no Claude command, plugin, hook or companion skill.
+
+## 1. Establish the pattern
+
+- Start with a concrete fix. Confirm what the repair changed and what evidence supports it; run the repair’s authorized validation under the project’s rules. If only static evidence is available, say so. The echo scan itself is read-only: preserve dirty or unrelated work. Search only the current project and the paths you are allowed to read where the same mechanism could occur. Honor exclusions and platform scope. Do not run hooks, install tooling or expand access for the scan.
+- In inferred mode, use the fix or baseline named in the request. Otherwise look at the staged fix, then the unstaged fix, then the latest commit, in that order. Isolate the actual repair hunks; unrelated changes do not count. Do not use a previous echo sweep as the implicit latest fix (including legacy `bug-echo:` subjects).
+- State what went wrong, the corrected behavior, and the search scope and platforms. Build the smallest distinctive query from the removed code, ignoring formatting and incidental names. Test it at the original broken site on the **old side**: `git show HEAD:<old-path>` for staged, `git show :<old-path>` for unstaged, or `git show <commit>^:<old-path>` for a selected commit’s first-parent diff. Use the old path for a rename. Outside Git use the actual saved before-version, if available. If the query misses the old site, refine and re-test it. Do not scan an unvalidated inference or report a clean result when no baseline or usable pattern exists.
+- If the removed expression is ordinary on its own, keep the candidate query and the required **precondition** separate. Trace values read by the expression back to their last assignment or guard; follow a pass-through if necessary and stop after three steps. Record a resolved precondition and its source line. If the enclosing function is the best available evidence, label the precondition approximate. If you cannot name what made the expression wrong, stop inference rather than scanning the bare expression. Report how often the trace resolved directly, followed a pass-through, or fell back.
+- In described mode, use a concrete defect supplied by the requester. State the unsafe shape, safe shape, scope and applicable platforms. Keep required conditions distinct and explain why they must hold together. Mark the Git baseline check not applicable. If inference fails, use described mode only if a concrete description is available or can be clarified; otherwise report why the scan could not run. Do not silently substitute a general audit.
+
+## 2. Count, then scan
+
+- Count distinct `file:line` matches in the authorized scope with `rg` or an already available structural search tool. Exclude the exact repaired site only if current source confirms it no longer has the defect; do not exclude the whole file. Search terms and prior reports do not establish findings. At six or more matches, if prior echo fix commits exist, check at most the latest 50 such commits for previously swept paths. Exclude a site only when current code confirms the anti-pattern is gone; report raw, excluded and remaining counts if you used this check.
+- At 25 or more plausible broad matches, prefer a sharper query that still catches the original or a distributed ten-site sample. Revalidate a refined inferred query and recount. If breadth still requires a material choice, present narrowing, sampling or classifying all as appropriate. Report sampling or exclusions as limits, not complete coverage.
+- Scan directly at up to 500 files. Above 500, partition into roughly 100-file batches. Delegate only if approved and available; otherwise scan the batches sequentially and say so. Give each batch the same exact query, precondition, platform rules and classification definitions below. Return a structured list of repo-relative path, line, short context, classification, canonical flag and rationale. Deduplicate by path and line, re-read conflicts and similar sites with different verdicts, and share canonical examples across batches. Re-scan any failed batch locally or disclose the gap.
+
+## 3. Read and classify every candidate
+
+Read current source at each match, starting with at least 20 lines of context. Widen to the enclosing scope and relevant platform guards, call sites or defenses as needed. Search hits are leads, not confirmed defects. Check the precondition independently of the search term. A definitely missing precondition or an excluded platform explains an **OK**; uncertain or approximate context favors **REVIEW**.
+
+- **BUG:** the unsafe pattern and its required conditions are present, and current evidence confirms a correctness defect at this site.
+- **WATCH:** correct today because of a defense or threshold, but a foreseeable change would expose the same defect. Suggest a defensive measure, typically documentation, not an urgent repair.
+- **OK:** safe or intentional here. Use **OK (CANON)** only for a current, correct implementation that solves the same problem and can serve as the reference. Cite its `file:line` in each applicable BUG’s suggested fix and rate the effort and risk of adapting it, not inventing a fix. A reference proves the remedy exists in source, not that it ran or would work unchanged at every site.
+- **REVIEW:** the context does not settle whether the defect applies. Say what is uncertain rather than inventing a symptom or declaring a bug.
+
+## 4. Report and keep scope
+
+- Say what pattern, baseline, tool and scope you used, what you could not check, and whether the evidence is static or observed. With no remaining matches, give a brief scope-qualified no-echo result. With 1–5 candidates, report findings inline. With 6 or more, give a structured audit with counts and details. Use the task report and its designated evidence location, not an automatic `.agents/research/` project write. Use an authorized destination for a requested written report or tracking artifact. Keep a relevant canonical reference visible even in a short report.
+- For every **BUG** and **WATCH**, give `file:line`, the current evidence, suggested fix or defense, and all six ratings: urgency, risk of fixing, risk of leaving it, return on investment, blast radius, and effort. Describe that site’s own user impact before and after a fix, or the possible impact if a WATCH crosses its threshold. Say when the benefit is preventive and not visible. Mark consequences conditional unless observed; note unknowns rather than guessing. Summarize intentional matches and unresolved sites separately from confirmed bugs.
+- Report-only means no edits or commits. Apply fixes only where the existing authorization covers them, and verify them before marking them fixed. Track independent findings using the task’s follow-up rules and existing task records; ask only when a real decision about expanding scope is needed. This scan grants no permission to edit sibling defects, stage unrelated work, commit, publish or deploy. Follow the project’s normal delivery and consent rules.
